@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
+"""Restore MainActivity.kt from known-good commit (Ecosia UI + animations)."""
 from pathlib import Path
-import base64, zlib
-parts = sorted(Path("scripts").glob("mzs*.txt"), key=lambda p: int(p.stem[3:]))
-assert parts, "no mzs parts"
-b64 = "".join(p.read_text().strip() for p in parts)
-data = zlib.decompress(base64.b64decode(b64))
+import urllib.request
+
+GOOD_SHA = "223e06088d89"
+URL = f"https://raw.githubusercontent.com/G1drohz/lumen-browser/{GOOD_SHA}/android/app/src/main/java/dev/g1drohz/lumen/MainActivity.kt"
 out = Path("android/app/src/main/java/dev/g1drohz/lumen/MainActivity.kt")
 out.parent.mkdir(parents=True, exist_ok=True)
+
+print("Fetching MainActivity from", GOOD_SHA)
+with urllib.request.urlopen(URL, timeout=30) as r:
+    data = r.read()
 out.write_bytes(data)
 text = data.decode()
-assert "pillBg" in text and "PLACEHOLDER" not in text
-print("MainActivity restored", len(data))
+assert "PLACEHOLDER" not in text, "still PLACEHOLDER"
+assert "pillBg" in text, "missing pillBg"
+print("MainActivity restored", len(data), "bytes")
