@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Restore MainActivity.kt from known-good commit (Ecosia UI + animations)."""
+"""Restore MainActivity.kt from known-compiling commit (mobile UA + YouTube)."""
 from pathlib import Path
 import urllib.request
 
-GOOD_SHA = "223e06088d89"
+# Compiling version with mobile Chrome UA + YouTube stability (pre-broken Ecosia patch)
+GOOD_SHA = "1c463b2b9f87"
 URL = f"https://raw.githubusercontent.com/G1drohz/lumen-browser/{GOOD_SHA}/android/app/src/main/java/dev/g1drohz/lumen/MainActivity.kt"
 out = Path("android/app/src/main/java/dev/g1drohz/lumen/MainActivity.kt")
 out.parent.mkdir(parents=True, exist_ok=True)
@@ -14,5 +15,5 @@ with urllib.request.urlopen(URL, timeout=30) as r:
 out.write_bytes(data)
 text = data.decode()
 assert "PLACEHOLDER" not in text, "still PLACEHOLDER"
-assert "pillBg" in text, "missing pillBg"
+assert "package dev.g1drohz.lumen" in text
 print("MainActivity restored", len(data), "bytes")
