@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Restore main.js from git history blob is done by caller; this only patches identity."""
+"""Patch setupBrowserIdentity for Chrome Client Hints + load unpacked extensions."""
 from pathlib import Path
 import re
 
@@ -60,7 +60,7 @@ NEW = r'''  function setupBrowserIdentity(ses) {
   }
 '''
 
-pat = re.compile(r"  function setupBrowserIdentity\(ses\) \{.*?\n  \}\n", re.DOTALL)
+pat = re.compile(r"  function setupBrowserIdentity\(ses\) \{.*?\n\}\n", re.DOTALL)
 if not pat.search(text):
     raise SystemExit("setupBrowserIdentity not found")
 text = pat.sub(NEW + "\n", text, count=1)
