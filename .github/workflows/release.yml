@@ -7,7 +7,7 @@ on:
     inputs:
       tag:
         description: "Тег релиза"
-        default: "v3.3.0"
+        default: "v4.0.0"
 
 permissions:
   contents: write
@@ -48,12 +48,13 @@ jobs:
         working-directory: .
         run: |
           if [ -f scripts/cat_ma.py ]; then
-            python3 scripts/cat_ma.py
-          else
-            python3 scripts/patch_android_main.py || true
+            python3 scripts/cat_ma.py || true
           fi
-          sed -i 's/versionCode = [0-9]*/versionCode = 33/' android/app/build.gradle.kts || true
-          sed -i 's/versionName = "[^"]*"/versionName = "3.3.0"/' android/app/build.gradle.kts || true
+          if [ -f scripts/restore_ma_zlib.py ]; then
+            python3 scripts/restore_ma_zlib.py || true
+          fi
+          sed -i 's/versionCode = [0-9]*/versionCode = 40/' android/app/build.gradle.kts || true
+          sed -i 's/versionName = "[^"]*"/versionName = "4.0.0"/' android/app/build.gradle.kts || true
           if grep -q PLACEHOLDER android/app/src/main/java/dev/g1drohz/lumen/MainActivity.kt 2>/dev/null; then
             echo "ERROR: MainActivity still PLACEHOLDER"
             exit 1
@@ -87,14 +88,19 @@ jobs:
           tag_name: ${{ inputs.tag || github.ref_name }}
           name: Lumen ${{ inputs.tag || github.ref_name }}
           body: |
-            **Lumen 3.3.0**
+            **Lumen 4.0.0**
 
-            - Верхняя панель в стиле Ecosia (ПК)
-            - Плавные анимации
-            - Мобильный просмотр страниц
-            - Стабильность YouTube
-            - Менеджер паролей, темы, обои
+            - Браузер выглядит как обычный Chrome (Client Hints + UA)
+            - Сайты и Google реже помечают как «подозрительный»
+            - Поддержка распакованных расширений (ПК): папка `%AppData%/Lumen/extensions/`
+            - Верхняя панель Ecosia, анимации, темы, обои, менеджер паролей
+            - Стабильный YouTube, мобильный просмотр
 
-            **Windows:** `Lumen-Setup-3.3.0.exe`
-            **Android:** APK появится в следующем билде, если MainActivity восстановлен.
+            **Windows:** `Lumen-Setup-4.0.0.exe`
+            **Android:** APK — после восстановления MainActivity
+
+            ### Расширения (ПК)
+            1. Скачайте расширение (распакованное) с GitHub или chrome://extensions → «Режим разработчика» → «Загрузить распакованное» в Chrome, затем скопируйте папку.
+            2. Положите папку в `%AppData%/Lumen/extensions/имя-расширения/`
+            3. Перезапустите Lumen.
           files: dist/*
