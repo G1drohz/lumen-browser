@@ -1,8 +1,11 @@
 name: apply-v4
+
 on:
   workflow_dispatch:
+
 permissions:
   contents: write
+
 jobs:
   patch:
     runs-on: ubuntu-latest
@@ -13,7 +16,6 @@ jobs:
       - name: Restore main.js from known good commit + apply v4 identity
         run: |
           set -e
-          # restore pre-placeholder main.js
           git show 5bce6af467abde0e7a630d0a8c568dea609d307c:desktop/main.js > desktop/main.js
           test -s desktop/main.js
           grep -q setupBrowserIdentity desktop/main.js
@@ -88,24 +90,12 @@ jobs:
           assert "Google Chrome" in text and "loadInstalledExtensions" in text
           print("OK", len(text))
           PY
-          # version bump
           sed -i 's/"version": "[^"]*"/"version": "4.0.0"/' desktop/package.json
-          # Android version
           sed -i 's/versionCode = [0-9]*/versionCode = 40/' android/app/build.gradle.kts || true
           sed -i 's/versionName = "[^"]*"/versionName = "4.0.0"/' android/app/build.gradle.kts || true
-          # restore MainActivity if placeholder
-          if grep -q PLACEHOLDER android/app/src/main/java/dev/g1drohz/lumen/MainActivity.kt 2>/dev/null; then
-            if [ -f scripts/restore_ma_zlib.py ]; then
-              python3 scripts/restore_ma_zlib.py || true
-            fi
-            if [ -f scripts/cat_ma.py ]; then
-              python3 scripts/cat_ma.py || true
-            fi
-          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add desktop/main.js desktop/package.json android/app/build.gradle.kts || true
-          git add android/app/src/main/java/dev/g1drohz/lumen/MainActivity.kt 2>/dev/null || true
           git status
           git commit -m "feat(v4.0.0): Chrome Client Hints identity + unpacked extensions" || echo "nothing to commit"
           git push
