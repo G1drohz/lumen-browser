@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Restore MainActivity.kt from known-compiling commit (mobile UA + YouTube)."""
+"""Restore MainActivity.kt from compiling commit and fix Kotlin regex escape."""
 from pathlib import Path
 import urllib.request
 
-# Compiling version with mobile Chrome UA + YouTube stability (pre-broken Ecosia patch)
 GOOD_SHA = "1c463b2b9f87"
 URL = f"https://raw.githubusercontent.com/G1drohz/lumen-browser/{GOOD_SHA}/android/app/src/main/java/dev/g1drohz/lumen/MainActivity.kt"
 out = Path("android/app/src/main/java/dev/g1drohz/lumen/MainActivity.kt")
@@ -12,8 +11,16 @@ out.parent.mkdir(parents=True, exist_ok=True)
 print("Fetching MainActivity from", GOOD_SHA)
 with urllib.request.urlopen(URL, timeout=30) as r:
     data = r.read()
-out.write_bytes(data)
 text = data.decode()
-assert "PLACEHOLDER" not in text, "still PLACEHOLDER"
+# Fix illegal single-backslash \d in raw string for Kotlin
+bad = 'Regex("Chrome/([\\d.]+)")'  # matches file content with one \
+# Actually file has one backslash: Chrome/([\d.]+)
+bad = 'Regex("Chrome/([\d.]+)")'
+good = 'Regex("Chrome/([\\d.]+)")'
+if bad in text:
+    text = text.replace(bad, good, 1)
+    print("fixed Chrome regex escape")
+assert "PLACEHOLDER" not in text
 assert "package dev.g1drohz.lumen" in text
-print("MainActivity restored", len(data), "bytes")
+out.write_text(text)
+print("MainActivity restored", len(text), "bytes")
