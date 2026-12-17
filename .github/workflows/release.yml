@@ -44,24 +44,25 @@ jobs:
         working-directory: android
     steps:
       - uses: actions/checkout@v4
-      - name: Restore MainActivity (Ecosia UI)
+      - name: Restore MainActivity
         working-directory: .
         run: |
           set -e
           python3 scripts/restore_ma_v4.py
-          # Fix illegal Kotlin escape \d -> \\d in regex
-          sed -i 's/Chrome\/(\[\\d\.\]+)/Chrome\/([\\d.]+)/g' android/app/src/main/java/dev/g1drohz/lumen/MainActivity.kt || true
-          # Also handle single-backslash form
           python3 -c "
           from pathlib import Path
           p = Path('android/app/src/main/java/dev/g1drohz/lumen/MainActivity.kt')
           t = p.read_text()
-          t = t.replace('Chrome/([\\d.]+)', 'Chrome/([\\\\d.]+)')
-          # if still single backslash form from file:
-          import re
-          t = re.sub(r'Chrome/\(\[\\d\.\]\+\)', r'Chrome/([\\\\d.]+)', t)
-          p.write_text(t)
-          print('regex fix applied')
+          # one backslash before d (illegal in Kotlin) -> two backslashes
+          bs = chr(92)
+          bad = 'Chrome/([' + bs + 'd.]+)'
+          good = 'Chrome/([' + bs + bs + 'd.]+)'
+          if bad in t:
+              t = t.replace(bad, good, 1)
+              p.write_text(t)
+              print('fixed illegal \\d escape')
+          else:
+              print('no bad escape found (already fixed?)')
           "
           sed -i 's/versionCode = [0-9]*/versionCode = 41/' android/app/build.gradle.kts || true
           sed -i 's/versionName = "[^"]*"/versionName = "4.0.1"/' android/app/build.gradle.kts || true
@@ -102,8 +103,8 @@ jobs:
           body: |
             **Lumen 4.0.1**
 
-            - Android: mobile Chrome UA, YouTube stability, version 4.0.1
-            - ПК: Chrome Client Hints (не «подозрительный»), расширения
+            - Android: mobile Chrome UA, YouTube stability
+            - ПК: Chrome Client Hints, расширения
             - Темы, обои, менеджер паролей, стабильный YouTube
 
             **Windows:** `Lumen-Setup-*.exe`
